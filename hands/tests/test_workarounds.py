@@ -100,6 +100,13 @@ class ScanTest(Scratch):
             ("tool", "x-wrap", "x:post:spacing"),
         ])
 
+    def test_a_merged_tool_config_that_is_not_utf8_does_not_kill_the_scan(self):
+        self.tool(self.root / "home" / "tools", "good-wrap", {"stands_in_for": "x post spacing"})
+        bad = self.root / "home" / "tools" / "bad-wrap"
+        bad.mkdir(parents=True)
+        (bad / "config.json").write_bytes(b'{"stands_in_for": "x post spac\xffing"}')
+        self.assertEqual(self.found(), [("tool", "good-wrap", "x:post:spacing")])
+
     def test_it_never_follows_a_link_and_never_makes_a_folder(self):
         outside = self.root / "outside"
         outside.mkdir()

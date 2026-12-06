@@ -213,7 +213,10 @@ def scan() -> list[StandIn]:
     merged = hand.root() / "home" / "tools"
     for path in sorted(merged.glob("*/config.json")) if merged.is_dir() else []:
         try:
-            got = _tool(path.read_text(encoding="utf-8")[:MAX_BYTES], path.parent.name)
+            # As the mind's own tools are read above: a config that is not
+            # UTF-8 decodes with replacement characters instead of killing
+            # the whole scan, and _tool then drops it as unreadable JSON.
+            got = _tool(path.read_text(encoding="utf-8", errors="replace")[:MAX_BYTES], path.parent.name)
         except OSError:
             got = None
         if got:
