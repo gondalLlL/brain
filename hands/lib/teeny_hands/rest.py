@@ -20,7 +20,9 @@ What it promises, as hands/gh's client does:
 
 from __future__ import annotations
 
+import email.utils
 import json
+from datetime import datetime, timezone
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -87,6 +89,16 @@ def _retry_after(headers: Any, parsed: Any) -> float | None:
             return max(0.0, float(raw))
         except ValueError:
             pass
+        # The header may also carry an HTTP-date (RFC 9110): how long
+        # until then, never less than now.
+        try:
+            when = email.utils.parsedate_to_datetime(raw)
+        except (TypeError, ValueError, OverflowError):
+            when = None
+        if when is not None:
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=timezone.utc)
+            return max(0.0, (when - datetime.now(timezone.utc)).total_seconds())
     if isinstance(parsed, Mapping):
         for key, scale in (("retry_after_seconds", 1.0), ("retry_after_minutes", 60.0)):
             value = parsed.get(key)
