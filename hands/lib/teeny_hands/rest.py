@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import email.utils
 import json
+import math
 from datetime import datetime, timezone
 import urllib.error
 import urllib.parse
@@ -86,9 +87,14 @@ def _retry_after(headers: Any, parsed: Any) -> float | None:
     raw = headers.get("Retry-After") if headers is not None else None
     if raw:
         try:
-            return max(0.0, float(raw))
+            seconds = float(raw)
         except ValueError:
-            pass
+            seconds = None
+        # A non-finite seconds value is not a wait: "inf" and "1e999"
+        # both parse with float() and would hand a caller an unbounded
+        # sleep, so they fall through to the date/body handling instead.
+        if seconds is not None and math.isfinite(seconds):
+            return max(0.0, seconds)
         # The header may also carry an HTTP-date (RFC 9110): how long
         # until then, never less than now.
         try:
@@ -103,7 +109,9 @@ def _retry_after(headers: Any, parsed: Any) -> float | None:
         for key, scale in (("retry_after_seconds", 1.0), ("retry_after_minutes", 60.0)):
             value = parsed.get(key)
             if isinstance(value, (int, float)) and not isinstance(value, bool):
-                return max(0.0, float(value) * scale)
+                seconds = float(value) * scale
+                if math.isfinite(seconds):
+                    return max(0.0, seconds)
     return None
 
 

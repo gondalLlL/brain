@@ -99,6 +99,14 @@ class RestTest(unittest.TestCase):
             self.api.call("GET", "/slow", auth=False)
         self.assertEqual(caught.exception.retry_after, 120.0)
 
+    def test_a_retry_after_header_of_inf_is_not_an_infinite_wait(self):
+        _Handler.routes = {"/slow": (429, {"Content-Type": "application/json",
+                                           "Retry-After": "inf"},
+                                     b'{"error": "slow down"}')}
+        with self.assertRaises(RestError) as caught:
+            self.api.call("GET", "/slow", auth=False)
+        self.assertIsNone(caught.exception.retry_after)
+
 
 if __name__ == "__main__":
     unittest.main()
