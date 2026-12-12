@@ -65,6 +65,13 @@ class InboxTest(Scratch):
         self.assertTrue(stimuli.add("x", "a", "b:c", "second, different event"))
         self.assertFalse(stimuli.has("x", "a:b", "c"))
         self.assertFalse(stimuli.again("x", "a:b", "c", {}))
+        # The same steal one field over: a colon in surface. add() holds
+        # surface to the SURFACES allowlist, but has()/again() did not, so
+        # ("x:a", "b", "c") read as the filed ("x", "a", "b:c").
+        with self.assertRaises(hand.HandError):
+            stimuli.add("x:a", "b", "c", "first")
+        self.assertFalse(stimuli.has("x:a", "b", "c"))
+        self.assertFalse(stimuli.again("x:a", "b", "c", {}))
         self.assertEqual(stimuli.counts()["pending"], 1)
 
     def test_the_health_check_is_a_surface(self):

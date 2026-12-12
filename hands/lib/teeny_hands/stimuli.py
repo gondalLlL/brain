@@ -138,7 +138,8 @@ def add(surface: str, kind: str, ref: str, text: str, who: str | None = None,
     # colons of its own: a kind with one would make ("a:b", "c") and
     # ("a", "b:c") the same id, and the second event would be dropped
     # as a duplicate of the first. Every kind in the hands is a plain
-    # word; keep it that way.
+    # word; keep it that way. (surface is already held to the SURFACES
+    # allowlist above, none of which carries a colon.)
     if ":" in kind:
         raise hand.HandError("a stimulus kind is a plain word, with no colon in it")
     now = hand.now()
@@ -170,7 +171,7 @@ def add(surface: str, kind: str, ref: str, text: str, who: str | None = None,
 def has(surface: str, kind: str, ref: str) -> bool:
     """Whether the inbox already holds this event, whatever its status: a
     caller that pays to screen an event (hands/hn) asks first."""
-    if ":" in kind:
+    if ":" in surface or ":" in kind:
         return False  # no such event can have been filed (see add)
     row = db().execute("SELECT 1 FROM stimuli WHERE id = ?", (f"{surface}:{kind.strip()}:{ref.strip()}",)).fetchone()
     return row is not None
@@ -181,7 +182,7 @@ def again(surface: str, kind: str, ref: str, payload: Mapping[str, Any]) -> bool
     with new details: something a beat read and left that is still owed
     (a comment on Teeny's own Moltbook post, moltbook/owed.py). False when
     it is not there or not settled (pending or taken already)."""
-    if ":" in kind:
+    if ":" in surface or ":" in kind:
         return False  # no such event can have been filed (see add)
     now = hand.now()
     conn = db()
