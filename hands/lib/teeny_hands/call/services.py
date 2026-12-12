@@ -102,8 +102,14 @@ def _base(name: str, value: object, loopback: bool) -> str:
             is_ip = True
         except ValueError:
             is_ip = False
-        if (is_ip or not host or host == "localhost" or host.endswith(".localhost") or "." not in host
-                or not re.fullmatch(r"[a-z0-9.-]+", host)):
+        # Resolvers also read 127.1, 0177.0.0.1 and 0x7f.1 as IPv4 addresses,
+        # which ip_address rejects: a public name never ends in a numeric or
+        # hex label, so those spellings are bare IPs here too (as websites.py
+        # already reads them for a page host).
+        last = host.rsplit(".", 1)[-1]
+        numeric_tail = last.isdigit() or re.fullmatch(r"0x[0-9a-f]*", last) is not None
+        if (is_ip or numeric_tail or not host or host == "localhost" or host.endswith(".localhost")
+                or "." not in host or not re.fullmatch(r"[a-z0-9.-]+", host)):
             raise _bad(name, f"base's host must be a public name, not {host or 'nothing'!r}")
     return value.rstrip("/")
 
