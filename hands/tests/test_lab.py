@@ -77,6 +77,10 @@ class LabTest(unittest.TestCase):
         self.assertEqual(tags.split({"experiment": str(2**63 - 1)})[1]["experiment"], 2**63 - 1)
         with self.assertRaises(hand.HandError):
             tags.split({"experiment": str(2**63)})
+        # Leading zeros in another script's digits read as the number
+        # they spell, as int() read them before the length check.
+        self.assertEqual(tags.split({"experiment": "\u0660" * 19 + "\u0661"})[1]["experiment"], 1)
+        self.assertEqual(ledger.propose(body(posts="\u0660" * 10 + "\u0661"))["proposed"], 1)
 
     def test_at_most_five_open_and_one_per_surface_and_format(self):
         ledger.propose(body())
