@@ -55,7 +55,9 @@ SLUG = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?")
 #: attribute value are decoded and the tabs and newlines a URL parser
 #: drops are gone (`&#104;ttps://…` and `ht\ttps://…` load exactly what
 #: `https://…` loads, so a pattern over the raw text never sees them).
-_REMOTE_SRC = re.compile(r"(?:https?:)?//", re.IGNORECASE)
+#: A URL parser also reads a backslash as a slash in a special scheme, so
+#: the two separators may each be either spelling (`https:\\…`, `\\…`).
+_REMOTE_SRC = re.compile(r"(?:https?:)?[/\\]{2}", re.IGNORECASE)
 
 
 class _Page(html.parser.HTMLParser):
@@ -72,13 +74,17 @@ class _Page(html.parser.HTMLParser):
         if tag == "form":
             self.form = True
         if tag == "script":
+            seen: set[str] = set()
             for name, value in attrs:
-                if name in ("src", "href") and value:
-                    # The first src is the one a browser uses; later
-                    # duplicates are ignored, so stop at the first.
+                if name in ("src", "href", "xlink:href") and value and name not in seen:
+                    # The first of each name is the one a browser uses;
+                    # later duplicates of that name are ignored, but a
+                    # harmless href must not hide a remote src (or the
+                    # xlink:href an SVG script loads), so each name is
+                    # read on its own.
+                    seen.add(name)
                     url = re.sub(r"^[\x00-\x20]+", "", re.sub(r"[\t\r\n]", "", value))
                     self.remote_script = self.remote_script or bool(_REMOTE_SRC.match(url))
-                    break
 
     handle_startendtag = handle_starttag
 

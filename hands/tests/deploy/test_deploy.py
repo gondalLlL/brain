@@ -130,6 +130,20 @@ class DeployTest(unittest.TestCase):
                                       files={"index.html": f"<script src='{src}'></script>"}),
                              "remote_script")
 
+    def test_a_remote_script_in_another_browser_spelling_is_refused(self):
+        # Backslashes are slashes to a URL parser in a special scheme, an
+        # SVG script loads its xlink:href, and a harmless href written
+        # before a remote src does not hide the src a browser loads.
+        pages = (r"<script src='https:\\cdn.example\x.js'></script>",
+                 r"<script src='https:/\cdn.example/x.js'></script>",
+                 r"<script src='\\cdn.example\x.js'></script>",
+                 "<svg><script xlink:href='https://cdn.example/x.js'></script></svg>",
+                 "<script href='/local' src='https://cdn.example/x.js'></script>")
+        for index, page in enumerate(pages):
+            with self.subTest(page=page):
+                self.refused(self.job(slug=f"req-7-spelling-{index}", files={"index.html": page}),
+                             "remote_script")
+
     def test_words_the_guard_holds_are_never_published(self):
         self.refused(self.job(files={"index.html": "<p>what a retard</p>"}), "held")
 
