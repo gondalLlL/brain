@@ -73,6 +73,10 @@ class LabTest(unittest.TestCase):
         with self.assertRaises(hand.HandError):
             tags.split({"experiment": "9" * 5000})
         self.assertEqual(tags.split({"experiment": "7"})[1]["experiment"], 7)
+        # A string id at the bound reads like the same number; past it, no id.
+        self.assertEqual(tags.split({"experiment": str(2**63 - 1)})[1]["experiment"], 2**63 - 1)
+        with self.assertRaises(hand.HandError):
+            tags.split({"experiment": str(2**63)})
 
     def test_at_most_five_open_and_one_per_surface_and_format(self):
         ledger.propose(body())
